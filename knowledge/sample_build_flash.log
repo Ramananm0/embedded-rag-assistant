@@ -1,0 +1,18 @@
+arm-none-eabi-gcc -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -O2 -c src/main.c -o build/main.o
+arm-none-eabi-gcc -mcpu=cortex-m7 -mfpu=fpv5-sp-d16 -mfloat-abi=hard -O2 -c src/imu_driver.c -o build/imu_driver.o
+src/imu_driver.c: In function 'imu_init':
+src/imu_driver.c:47:12: warning: unused variable 'retry' [-Wunused-variable]
+arm-none-eabi-gcc build/*.o -T STM32F746NGHx_FLASH.ld -o build/firmware.elf -Wl,--gc-sections
+arm-none-eabi-size build/firmware.elf
+   text    data     bss     dec     hex filename
+  48212     428   12876   61516    f04c build/firmware.elf
+arm-none-eabi-objcopy -O binary build/firmware.elf build/firmware.bin
+STM32_Programmer_CLI -c port=SWD -w build/firmware.bin 0x08000000 -v -rst
+Error: Data mismatch found at address 0x08004A00 (byte = 0xFF instead of 0x3C)
+Error: Download verification failed
+Encountered Error when opening STM32_Programmer_CLI
+[serial] 115200 8N1 on COM5
+[00:00.012] BOOT: STM32F746 @ 216 MHz, HAL 1.17.0
+[00:00.045] IMU: WHO_AM_I = 0x00 (expected 0xEA), retrying...
+[00:00.161] IMU: WHO_AM_I = 0x00 (expected 0xEA), init FAILED
+[00:00.163] HardFault_Handler: CFSR=0x00008200 BFAR=0x00000014

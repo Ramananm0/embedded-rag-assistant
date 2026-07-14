@@ -1,0 +1,1 @@
+"""Embedded RAG Assistant package."""

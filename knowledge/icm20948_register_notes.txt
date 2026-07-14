@@ -1,0 +1,34 @@
+ICM-20948 9-axis IMU - register quick reference (from datasheet DS-000189)
+
+Interface: I2C fast mode 400 kHz. Slave address 0x68 (AD0 low) or 0x69 (AD0 high).
+Also supports SPI up to 7 MHz.
+
+Bank 0 registers (select bank via REG_BANK_SEL 0x7F):
+  WHO_AM_I        0x00  expected value 0xEA
+  USER_CTRL       0x03  bit5 I2C_MST_EN, bit1 I2C_IF_DIS (SPI-only mode)
+  PWR_MGMT_1      0x06  bit7 DEVICE_RESET, bit6 SLEEP (set after reset!), CLKSEL[2:0]
+  PWR_MGMT_2      0x07  disable individual accel/gyro axes
+  INT_PIN_CFG     0x0F  bit1 BYPASS_EN to reach AK09916 magnetometer directly
+  ACCEL_XOUT_H    0x2D  accel data, big-endian, 6 bytes
+  GYRO_XOUT_H     0x33  gyro data, big-endian, 6 bytes
+
+Bank 2 registers:
+  GYRO_SMPLRT_DIV   0x00  ODR = 1100 Hz / (1 + div)
+  GYRO_CONFIG_1     0x01  full scale: 250/500/1000/2000 dps
+  ACCEL_CONFIG      0x14  full scale: 2/4/8/16 g
+
+Init sequence that works:
+  1. Write PWR_MGMT_1 = 0x80 (reset), wait 100 ms
+  2. Write PWR_MGMT_1 = 0x01 (auto clock, clear SLEEP bit - device boots asleep)
+  3. Read WHO_AM_I, verify 0xEA
+  4. Select bank 2, configure GYRO_CONFIG_1 and ACCEL_CONFIG
+  5. Select bank 0, enable BYPASS_EN if magnetometer needed
+
+Common issues:
+  - I2C NACK on first transaction: device still in reset, wait after power-on (typ 11 ms)
+  - WHO_AM_I reads 0x00: wrong I2C address (check AD0 strap) or SDA/SCL swapped
+  - All sensor data reads 0x0000: SLEEP bit still set in PWR_MGMT_1
+  - Magnetometer not responding: BYPASS_EN not set and I2C master not configured
+
+Electrical: VDD 1.71-3.6 V, VDDIO 1.71-1.95 V, operating current 3.11 mA (9-axis).
+Absolute max VDD 4.0 V. ESD HBM 2 kV.
